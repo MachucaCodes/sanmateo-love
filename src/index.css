@@ -1,0 +1,433 @@
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Lora:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Merriweather:wght@300;400;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 222.2 84% 4.9%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 222.2 84% 4.9%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 84% 4.9%;
+
+    --primary: 122 39% 33%; /* Jungle Green #2E7D32 */
+    --primary-foreground: 210 40% 98%;
+
+    --secondary: 210 40% 96.1%;
+    --secondary-foreground: 222.2 47.4% 11.2%;
+
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
+    --ring: 122 39% 33%; /* Jungle Green for focus rings */
+
+    --radius: 0.625rem; /* 10px for medium border radius */
+
+    /* Machuca Theme Variables */
+    --machuca-jungle-green: #2E7D32;
+    --machuca-earth-brown: #6D4C41;
+    --machuca-sky-blue: #81D4FA;
+    --machuca-off-white: #FAF9F6;
+    --machuca-neutral-gray: #9E9E9E;
+
+    /* San Mateo Love directory palette */
+    --directory-green: #24573a;
+    --directory-green-hover: #19452d;
+    --directory-leaf: #63844c;
+    --directory-river: #2e6f7e;
+    --directory-papaya: #df7d35;
+    --directory-sun: #dba52f;
+    --directory-cream: #f5ecd8;
+    --directory-paper: #fffdf8;
+    --directory-ink: #243027;
+    --directory-muted: #667068;
+    --directory-whatsapp: #167c3a;
+
+    /* Category background tints */
+    --machuca-shopping-bg: #FFF9C4;
+    --machuca-local-know-how-bg: #DCEDC8;
+    --machuca-nature-bg: #B2EBF2;
+
+    /* Sidebar colors */
+    --machuca-sidebar-bg: #F1F8E9;
+    --machuca-sidebar-active: #A5D6A7;
+
+    /* Shadows */
+    --machuca-card-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+    --machuca-hover-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+
+    --sidebar-background: 0 0% 98%;
+
+    --sidebar-foreground: 240 5.3% 26.1%;
+
+    --sidebar-primary: 240 5.9% 10%;
+
+    --sidebar-primary-foreground: 0 0% 98%;
+
+    --sidebar-accent: 240 4.8% 95.9%;
+
+    --sidebar-accent-foreground: 240 5.9% 10%;
+
+    --sidebar-border: 220 13% 91%;
+
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+
+  .dark {
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+
+    --card: 222.2 84% 4.9%;
+    --card-foreground: 210 40% 98%;
+
+    --popover: 222.2 84% 4.9%;
+    --popover-foreground: 210 40% 98%;
+
+    --primary: 210 40% 98%;
+    --primary-foreground: 222.2 47.4% 11.2%;
+
+    --secondary: 217.2 32.6% 17.5%;
+    --secondary-foreground: 210 40% 98%;
+
+    --muted: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+
+    --accent: 217.2 32.6% 17.5%;
+    --accent-foreground: 210 40% 98%;
+
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 217.2 32.6% 17.5%;
+    --input: 217.2 32.6% 17.5%;
+    --ring: 212.7 26.8% 83.9%;
+    --sidebar-background: 240 5.9% 10%;
+    --sidebar-foreground: 240 4.8% 95.9%;
+    --sidebar-primary: 224.3 76.3% 48%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 240 3.7% 15.9%;
+    --sidebar-accent-foreground: 240 4.8% 95.9%;
+    --sidebar-border: 240 3.7% 15.9%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-inter antialiased;
+    font-family: 'Inter', sans-serif;
+  }
+  
+  /* Custom scrollbar */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  
+  ::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.1);
+    border-radius: 4px;
+  }
+  
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(0, 0, 0, 0.2);
+  }
+}
+
+/* Custom utility classes */
+@layer components {
+  /* Wiki animations */
+  .animate-fade-in {
+    animation: fadeIn 0.5s ease-out;
+  }
+  
+  .animate-slide-in {
+    animation: slideIn 0.3s ease-out;
+  }
+  
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  
+  @keyframes slideIn {
+    from { transform: translateY(10px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  .directory-container {
+    @apply max-w-6xl mx-auto px-4 sm:px-6 w-full;
+  }
+
+  .directory-page {
+    color: var(--directory-ink);
+    background:
+      radial-gradient(circle at 92% 4%, rgba(219, 165, 47, 0.13), transparent 25rem),
+      radial-gradient(circle at 5% 24%, rgba(46, 111, 126, 0.08), transparent 28rem),
+      #f8f5ed;
+  }
+
+  .directory-nav {
+    @apply flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-white/70 bg-white/80 px-2.5 py-2 shadow-sm backdrop-blur sm:px-4;
+  }
+
+  .directory-wordmark {
+    @apply flex min-w-0 items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--directory-green)] focus-visible:ring-offset-2;
+  }
+
+  .directory-nav-link {
+    @apply inline-flex min-h-10 items-center gap-1.5 rounded-full px-2.5 text-sm font-medium text-stone-500 transition-colors hover:bg-[var(--directory-cream)] hover:text-[var(--directory-green)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--directory-green)] sm:px-3;
+  }
+
+  .directory-hero {
+    @apply relative mt-3 overflow-hidden rounded-[1.75rem] border border-white/80 px-5 py-8 shadow-sm sm:px-10 sm:py-12;
+    background:
+      linear-gradient(112deg, rgba(255, 253, 248, 0.98), rgba(245, 236, 216, 0.9)),
+      url('./assets/jungle-silhouette.svg') right bottom / auto 85% no-repeat;
+  }
+
+  .directory-hero::after {
+    content: '';
+    @apply pointer-events-none absolute -bottom-16 -right-12 h-52 w-52 rounded-full;
+    background: rgba(99, 132, 76, 0.08);
+  }
+
+  .directory-hero-content {
+    @apply relative z-10 grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-8;
+  }
+
+  .machu-promo-card {
+    @apply relative flex items-center gap-4 overflow-hidden rounded-3xl border border-white/90 bg-white/75 p-3.5 shadow-[0_10px_30px_rgba(36,87,58,0.1)] backdrop-blur-sm lg:block lg:p-4;
+  }
+
+  .machu-promo-image {
+    @apply h-24 w-24 shrink-0 rounded-2xl object-cover shadow-sm lg:h-auto lg:w-full;
+  }
+
+  .machu-whatsapp-btn {
+    @apply mt-3 inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-[var(--directory-whatsapp)] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-green-800 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-800 focus-visible:ring-offset-2;
+  }
+
+  .machu-nav-btn {
+    @apply min-h-10 items-center gap-1.5 whitespace-nowrap rounded-full border border-green-900/15 bg-green-50/80 px-3.5 py-2 text-sm font-semibold text-[var(--directory-green)] transition hover:-translate-y-0.5 hover:bg-green-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--directory-green)] focus-visible:ring-offset-2;
+  }
+
+  .wiki-hero {
+    @apply relative flex flex-col justify-between gap-4 overflow-hidden rounded-[1.75rem] border border-white/80 px-5 py-7 shadow-sm sm:flex-row sm:items-end sm:px-8 sm:py-9;
+    background:
+      linear-gradient(112deg, rgba(255, 253, 248, 0.98), rgba(245, 236, 216, 0.9)),
+      url('./assets/jungle-silhouette.svg') right bottom / auto 90% no-repeat;
+  }
+
+  .wiki-hero::after {
+    content: '';
+    @apply pointer-events-none absolute -bottom-20 -right-10 h-48 w-48 rounded-full;
+    background: rgba(99, 132, 76, 0.08);
+  }
+
+  .wiki-state-card {
+    @apply flex min-h-64 flex-col items-center justify-center gap-3 rounded-2xl border border-stone-200/80 bg-[var(--directory-paper)] p-8 text-center text-[var(--directory-muted)] shadow-[0_2px_12px_rgba(46,57,44,0.05)];
+  }
+
+  .directory-hero-title {
+    @apply max-w-2xl font-header text-[2rem] font-semibold leading-[1.08] tracking-[-0.025em] text-[var(--directory-ink)] sm:text-5xl;
+  }
+
+  .directory-search-shell {
+    @apply mt-6 flex min-h-14 items-center gap-3 rounded-2xl border border-stone-200 bg-white px-4 shadow-[0_8px_30px_rgba(54,67,52,0.08)] transition focus-within:border-[var(--directory-green)] focus-within:ring-4 focus-within:ring-green-900/10 sm:max-w-2xl;
+  }
+  
+  .category-btn {
+    @apply flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--directory-green)] focus-visible:ring-offset-2;
+  }
+  
+  .category-btn-active {
+    @apply border-transparent text-white shadow-sm;
+  }
+  
+  .category-btn-inactive {
+    @apply border-stone-200 bg-white/85 text-stone-600 hover:-translate-y-0.5 hover:border-green-800/20 hover:text-[var(--directory-green)] hover:shadow-sm;
+  }
+
+  .category-scroll {
+    scrollbar-width: none;
+  }
+
+  .category-scroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Machuca Theme Utility Classes */
+  .machuca-card {
+    @apply rounded-xl shadow-md transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5;
+    box-shadow: var(--machuca-card-shadow);
+  }
+
+  .machuca-card:hover {
+    box-shadow: var(--machuca-hover-shadow);
+    border: 1px solid var(--machuca-jungle-green);
+  }
+
+  .machuca-card-shopping {
+    background-color: var(--machuca-shopping-bg);
+  }
+
+  .machuca-card-local-know-how {
+    background-color: var(--machuca-local-know-how-bg);
+  }
+
+  .machuca-card-nature {
+    background-color: var(--machuca-nature-bg);
+  }
+
+  .machuca-sidebar-section {
+    background-color: var(--machuca-sidebar-bg);
+    @apply rounded-lg p-3 mb-2;
+  }
+
+  .machuca-sidebar-active {
+    background-color: var(--machuca-sidebar-active);
+    @apply font-medium;
+  }
+
+  .machuca-header-text {
+    @apply font-header text-machuca-jungle-green;
+  }
+
+  .machuca-body-text {
+    @apply font-body text-gray-700;
+  }
+
+  .machuca-divider {
+    @apply border-t border-machuca-jungle-green opacity-30 my-2 relative;
+  }
+
+  .machuca-divider::after {
+    content: '🌿';
+    position: absolute;
+    left: 50%;
+    top: 0;
+    transform: translate(-50%, -50%);
+    background-color: white;
+    padding: 0 8px;
+    font-size: 14px;
+  }
+
+  .line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  
+  .add-entry-btn {
+    @apply flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--directory-papaya)] px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-orange-700 hover:shadow-md focus-visible:ring-2 focus-visible:ring-orange-700 focus-visible:ring-offset-2;
+  }
+
+  .provider-card {
+    @apply overflow-hidden rounded-2xl border border-stone-200/80 bg-[var(--directory-paper)] shadow-[0_2px_12px_rgba(46,57,44,0.06)] transition duration-200 hover:-translate-y-0.5 hover:border-green-900/20 hover:shadow-[0_10px_28px_rgba(46,57,44,0.1)];
+  }
+
+  .directory-category-badge {
+    @apply inline-flex items-center gap-1 rounded-full bg-[var(--directory-cream)] px-2.5 py-1 text-xs font-semibold text-[var(--directory-green)];
+  }
+
+  .whatsapp-primary-btn {
+    @apply flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--directory-whatsapp)] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-green-800 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-800 focus-visible:ring-offset-2;
+  }
+
+  .provider-secondary-btn {
+    @apply inline-flex min-h-10 items-center rounded-lg px-2 text-sm font-semibold text-[var(--directory-green)] transition hover:bg-[var(--directory-cream)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--directory-green)];
+  }
+
+  .provider-icon-btn {
+    @apply inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-stone-500 transition hover:bg-[var(--directory-cream)] hover:text-[var(--directory-green)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--directory-green)];
+  }
+  
+  .contact-row {
+    @apply border-b border-directory-border hover:bg-gray-50 transition-colors duration-200 animate-fade-in;
+  }
+  
+  .whatsapp-contact-item {
+    @apply flex items-center gap-3 p-3 hover:bg-gray-50 transition-colors cursor-pointer border-b border-directory-border min-h-[80px];
+  }
+  
+  .form-container {
+    @apply fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4 backdrop-blur-sm sm:items-center;
+  }
+  
+  .form-panel {
+    @apply my-2 max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-xl animate-slide-in sm:my-0 sm:p-6;
+  }
+
+  .provider-form-panel {
+    @apply my-0 max-w-3xl p-4 sm:p-5;
+  }
+
+  .provider-form-header {
+    @apply mb-3;
+  }
+
+  .provider-form {
+    @apply space-y-3;
+  }
+
+  .provider-form-grid {
+    @apply grid gap-3 md:grid-cols-2 md:gap-5;
+  }
+
+  .provider-form-column {
+    @apply min-w-0 space-y-3;
+  }
+
+  .provider-form-actions {
+    @apply sticky bottom-0 -mx-4 -mb-4 flex flex-col gap-2 border-t border-stone-200 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-5 sm:-mb-5 sm:px-5 md:static md:m-0 md:flex-row md:items-center md:justify-between md:border-0 md:bg-transparent md:p-0 md:pt-1 md:backdrop-blur-none;
+  }
+
+  .provider-form-delete > button,
+  .provider-form-primary-actions > button {
+    @apply w-full;
+  }
+
+  .provider-form-delete {
+    @apply order-2 md:order-1;
+  }
+
+  .provider-form-primary-actions {
+    @apply order-1 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end md:order-2;
+  }
+
+  @media (min-width: 768px) {
+    .provider-form-column textarea {
+      min-height: 5.5rem;
+    }
+
+    .provider-form-delete > button,
+    .provider-form-primary-actions > button {
+      width: auto;
+    }
+  }
+}
