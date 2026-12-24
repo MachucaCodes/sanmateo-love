@@ -31,4 +31,5 @@ export type VerificationActionType =
   | 'provider_review'
   | 'wiki_create'
   | 'wiki_update'
-  | 'wiki_delete';
+  | 'wiki_delete'
+  | 'site_suggestion';

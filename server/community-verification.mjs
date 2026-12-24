@@ -16,6 +16,7 @@ const PROVIDER_IMAGE_EXTENSIONS = new Map([
 const PROVIDER_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 const ACTION_TTL_MINUTES = 10;
 const VERIFIED_SESSION_TTL_DAYS = 30;
+const SITE_SUGGESTION_MAX_LENGTH = 1400;
 const PHONE_ATTEMPTS_PER_HOUR = 5;
 const IP_ATTEMPTS_PER_HOUR = 20;
 
@@ -36,11 +37,11 @@ const compactText = (value, maxLength) => {
   return normalized;
 };
 
-const normalizeMultilineText = (value, maxLength) => {
+const normalizeMultilineText = (value, maxLength, label = 'Review') => {
   if (value == null || value === '') return null;
-  if (typeof value !== 'string') throw new VerificationHttpError(400, 'Enter valid review details.');
+  if (typeof value !== 'string') throw new VerificationHttpError(400, `Enter valid ${label.toLowerCase()} details.`);
   const normalized = value.replace(/\r\n?/g, '\n').trim();
-  if (normalized.length > maxLength) throw new VerificationHttpError(400, `Review must be ${maxLength} characters or fewer.`);
+  if (normalized.length > maxLength) throw new VerificationHttpError(400, `${label} must be ${maxLength} characters or fewer.`);
   return normalized || null;
 };
 
@@ -155,6 +156,12 @@ const normalizeActionPayload = (actionType, payload) => {
     return { slug, title, category, content, expectedVersion };
   }
 
+  if (actionType === 'site_suggestion') {
+    const message = normalizeMultilineText(payload.message, SITE_SUGGESTION_MAX_LENGTH, 'Suggestion');
+    if (!message) throw new VerificationHttpError(400, 'Write your suggestion before submitting.');
+    return { message };
+  }
+
   throw new VerificationHttpError(400, 'Choose a valid verification action.');
 };
 
@@ -166,9 +173,10 @@ const databaseError = (message, error) => {
 const firstRow = (data) => Array.isArray(data) ? data[0] : data;
 
 export class CommunityVerificationService {
-  constructor({ supabase, signingSecret, whatsappFrom }) {
+  constructor({ supabase, signingSecret, whatsappFrom, onSiteSuggestion = null }) {
     this.supabase = supabase;
     this.signingSecret = signingSecret;
+    this.onSiteSuggestion = onSiteSuggestion;
     this.whatsappFrom = normalizeE164(String(whatsappFrom ?? '').replace(/^whatsapp:/i, ''));
   }
 
@@ -618,8 +626,25 @@ export class CommunityVerificationService {
     return { imagePath };
   }
 
+  async completeSiteSuggestion(action) {
+    const { data, error } = await this.supabase.rpc('complete_verified_site_suggestion', {
+      p_action_id: action.id,
+    });
+    if (error || !data) {
+      throw databaseError('Your suggestion could not be saved. Please try again.', error);
+    }
+    // The suggestion is saved, so a WhatsApp problem must not fail the request.
+    Promise.resolve()
+      .then(() => this.onSiteSuggestion?.())
+      .catch((deliveryError) => console.error('Suggestion delivery failed:', deliveryError));
+    return { status: 'approved', actionType: action.action_type };
+  }
+
   async check({ actionId, actionToken }) {
     const action = await this.loadAction(actionId, actionToken);
+    if (action.action_type === 'site_suggestion' && ['verified', 'completed'].includes(action.status)) {
+      return this.completeSiteSuggestion(action);
+    }
     if (action.status === 'completed' || action.consumed_at) {
       throw new VerificationHttpError(409, 'This verified action was already completed.');
     }

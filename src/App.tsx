@@ -20,6 +20,7 @@ const ProviderPage = lazy(() =>
 );
 const WikiIndexPage = lazy(() => import("./features/wiki/pages/WikiIndexPage"));
 const WikiPage = lazy(() => import("./features/wiki/pages/WikiPage"));
+const SuggestPage = lazy(() => import("./features/suggestions/pages/SuggestPage"));
 const Elements = lazy(() => import("./pages/Elements"));
 
 const queryClient = new QueryClient();
@@ -72,6 +73,7 @@ const App = () => (
             <Route path="/provider/:providerId" element={<ProviderPage />} />
             <Route path="/wiki" element={<WikiIndexPage />} />
             <Route path="/wiki/:pageId" element={<WikiPage />} />
+            <Route path="/suggest" element={<SuggestPage />} />
             <Route path="/elements" element={<Elements />} />
 
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
