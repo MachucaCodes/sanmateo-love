@@ -6,6 +6,10 @@ import 'whatwg-fetch';
 
 // Setup XMLHttpRequest for FormData support in Node
 import { XMLHttpRequest } from 'xmlhttprequest';
+import { TextDecoder, TextEncoder } from 'node:util';
+
+// jsdom lacks these; React Router 7 needs them when it loads.
+Object.assign(globalThis, { TextDecoder, TextEncoder });
 global.XMLHttpRequest = XMLHttpRequest;
 
 // Mock window.matchMedia - required for our use-mobile hook
