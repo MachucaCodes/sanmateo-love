@@ -502,7 +502,7 @@ describe('Provider experience', () => {
     await user.click(screen.getByRole('button', { name: /post review with whatsapp/i }));
 
     await waitFor(() => {
-      expect(ReviewsModule.uploadReviewImages).toHaveBeenCalledWith(providerId, [reviewImage]);
+      expect(ReviewsModule.uploadReviewImages).toHaveBeenCalledWith(verificationChallenge, [reviewImage]);
       expect(VerificationModule.checkWhatsappVerification).toHaveBeenCalledWith(verificationChallenge);
       expect(VerificationModule.completeVerifiedReview).toHaveBeenCalledWith(
         verificationChallenge,

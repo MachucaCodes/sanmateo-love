@@ -132,7 +132,13 @@ const bot = new MachuBot({
 });
 const app = express();
 app.disable('x-powered-by');
-app.set('trust proxy', true);
+// Trust one proxy hop only. X-Forwarded-For entries further left are written by
+// the client, so trusting them would let anyone dodge the per-IP rate limit.
+app.set('trust proxy', 1);
+
+// DigitalOcean App Platform sets do-connecting-ip to the real visitor address
+// at its edge, replacing any value the client sends.
+const clientIp = (request) => request.get('do-connecting-ip') || request.ip;
 
 app.get('/healthz', (_request, response) => {
   response.json({ ok: true, service: 'sanmateo-love', bot: 'Machu' });
@@ -215,7 +221,7 @@ app.post(
     return communityVerification.start({
       actionType: request.body?.actionType,
       payload: request.body?.payload,
-      requestIp: request.ip,
+      requestIp: clientIp(request),
       verifiedSession,
     });
   }),
@@ -260,6 +266,18 @@ app.post(
     actionId: request.body?.actionId,
     actionToken: request.body?.actionToken,
     imagePaths: request.body?.imagePaths,
+  })),
+);
+
+app.post(
+  '/bot/verify/review/photo',
+  express.raw({ limit: '5mb', type: ['image/jpeg', 'image/png', 'image/webp'] }),
+  verificationRoute((request) => communityVerification.uploadReviewPhoto({
+    actionId: request.get('x-verification-action-id'),
+    actionToken: request.get('x-verification-action-token'),
+    index: request.get('x-review-photo-index'),
+    contentType: request.get('content-type'),
+    bytes: request.body,
   })),
 );
 

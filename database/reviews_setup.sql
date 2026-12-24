@@ -48,15 +48,6 @@ SET
 
 DROP POLICY IF EXISTS "Public can upload review images" ON storage.objects;
 
-CREATE POLICY "Public can upload review images"
-ON storage.objects
-FOR INSERT
-TO anon, authenticated
-WITH CHECK (
-  bucket_id = 'review-images'
-  AND name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(jpg|jpeg|png|webp)$'
-);
-
 CREATE TABLE IF NOT EXISTS public.provider_review_images (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   review_id UUID NOT NULL REFERENCES public.provider_reviews(id) ON DELETE CASCADE,

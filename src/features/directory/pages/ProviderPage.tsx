@@ -144,7 +144,7 @@ export function ProviderPage() {
     try {
       // Validate every non-file field before uploading so an invalid review
       // can never leave unattached objects in Storage.
-      const normalizedReview = normalizeSubmitReviewInput({
+      normalizeSubmitReviewInput({
         providerId,
         rating: values.rating,
         comment: values.comment,
@@ -153,7 +153,7 @@ export function ProviderPage() {
       });
       await checkWhatsappVerification(challenge);
       if (values.images.length > 0) {
-        const imagePaths = await uploadReviewImages(normalizedReview.providerId, values.images);
+        const imagePaths = await uploadReviewImages(challenge, values.images);
         await completeVerifiedReview(challenge, imagePaths);
       }
       await reload();

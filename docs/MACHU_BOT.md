@@ -229,6 +229,7 @@ JavaScript during the frontend build.
 - `POST /bot/verify/session/forget` — revokes the current trusted-device session and clears its cookie
 - `POST /bot/verify/status` — reports whether Machu has received the approval message
 - `POST /bot/verify/check` — completes an approved action without photos
+- `POST /bot/verify/review/photo` — uploads a photo for an approved review
 - `POST /bot/verify/review/complete` — finishes a verified review after photo upload
 - `POST /bot/verify/provider/complete` — atomically finishes a verified provider create/edit, including an optional logo
 - `POST /bot/verify/provider/logo` — uploads an action-scoped logo after the provider action is approved

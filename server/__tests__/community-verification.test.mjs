@@ -539,3 +539,37 @@ test('uploads a provider logo only for a verified replacement action', async () 
   assert.equal(uploaded.bytes, bytes);
   assert.deepEqual(uploaded.options, { contentType: 'image/png', upsert: false });
 });
+
+test('review photos need an approved review and reuse a fixed slot', async () => {
+  const uploads = [];
+  let action = {
+    id: actionId, action_type: 'provider_review', status: 'verified', consumed_at: null,
+    payload: { providerId, imageCount: 1 },
+  };
+  const service = new CommunityVerificationService({
+    supabase: {
+      storage: {
+        from: (bucket) => ({
+          upload: async (path, _bytes, options) => { uploads.push({ bucket, path, options }); return { error: null }; },
+        }),
+      },
+    },
+    signingSecret: 'test-signing-secret',
+    whatsappFrom: '+15555550100',
+  });
+  service.loadAction = async () => action;
+  const photo = { actionId, actionToken: 'token', index: '0', contentType: 'image/png', bytes: Buffer.from('x') };
+
+  const first = await service.uploadReviewPhoto(photo);
+  assert.match(first.imagePath, new RegExp(`^${providerId}/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-8[0-9a-f]{3}-[0-9a-f]{12}\\.png$`));
+  assert.deepEqual(await service.uploadReviewPhoto(photo), first, 'a repeat replaces the same object');
+  assert.equal(uploads[0].bucket, 'review-images');
+  assert.equal(uploads[0].options.upsert, true);
+
+  await assert.rejects(service.uploadReviewPhoto({ ...photo, index: '1' }), /does not include that photo/);
+  await assert.rejects(service.uploadReviewPhoto({ ...photo, index: '' }), /does not include that photo/);
+  await assert.rejects(service.uploadReviewPhoto({ ...photo, contentType: 'image/svg+xml' }), /JPEG, PNG, or WebP/);
+  action = { ...action, status: 'pending' };
+  await assert.rejects(service.uploadReviewPhoto(photo), /does not allow a photo upload/);
+  assert.equal(uploads.length, 2);
+});

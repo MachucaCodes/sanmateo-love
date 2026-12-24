@@ -581,6 +581,43 @@ export class CommunityVerificationService {
     return { imagePath };
   }
 
+  // Each photo slot maps to one fixed object name, so repeating an upload
+  // replaces that photo instead of filling storage.
+  reviewPhotoId(actionId, index) {
+    const hex = createHmac('sha256', this.signingSecret)
+      .update(`review-photo:${actionId}:${index}`)
+      .digest('hex');
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+  }
+
+  async uploadReviewPhoto({ actionId, actionToken, index: indexInput, contentType, bytes }) {
+    const action = await this.loadAction(actionId, actionToken);
+    if (action.action_type !== 'provider_review' || action.status !== 'verified' || action.consumed_at) {
+      throw new VerificationHttpError(409, 'This review verification does not allow a photo upload.');
+    }
+    const index = /^[0-3]$/.test(String(indexInput ?? '')) ? Number(indexInput) : -1;
+    if (index < 0 || index >= Number(action.payload?.imageCount ?? 0)) {
+      throw new VerificationHttpError(400, 'This review does not include that photo.');
+    }
+    const extension = PROVIDER_IMAGE_EXTENSIONS.get(String(contentType ?? '').toLowerCase());
+    if (!extension) throw new VerificationHttpError(415, 'Review photos must be JPEG, PNG, or WebP images.');
+    if (!Buffer.isBuffer(bytes) || bytes.length === 0 || bytes.length > PROVIDER_IMAGE_MAX_BYTES) {
+      throw new VerificationHttpError(400, 'Review photos must be non-empty images no larger than 5 MB.');
+    }
+
+    const providerId = requireUuid(action.payload?.providerId, 'A valid provider is required.');
+    const imagePath = `${providerId}/${this.reviewPhotoId(action.id, index)}.${extension}`;
+    const { error } = await this.supabase.storage.from('review-images').upload(imagePath, bytes, {
+      contentType,
+      upsert: true,
+    });
+    if (error) {
+      console.error('Verified review photo upload failed:', error);
+      throw new VerificationHttpError(500, 'A review photo could not be uploaded. Please try again.');
+    }
+    return { imagePath };
+  }
+
   async check({ actionId, actionToken }) {
     const action = await this.loadAction(actionId, actionToken);
     if (action.status === 'completed' || action.consumed_at) {

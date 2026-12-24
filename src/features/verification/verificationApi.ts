@@ -126,16 +126,20 @@ export const completeVerifiedWikiWrite = async (
   },
 );
 
-export const uploadVerifiedProviderLogo = async (
+const uploadVerifiedImage = async (
+  url: string,
   challenge: Pick<WhatsappVerificationChallenge, 'actionId' | 'actionToken'>,
   file: File,
+  label: string,
+  extraHeaders: Record<string, string> = {},
 ): Promise<string> => {
-  const response = await fetch('/bot/verify/provider/logo', {
+  const response = await fetch(url, {
     method: 'POST',
     headers: {
       'Content-Type': file.type,
       'X-Verification-Action-Id': challenge.actionId,
       'X-Verification-Action-Token': challenge.actionToken,
+      ...extraHeaders,
     },
     body: file,
   });
@@ -148,11 +152,28 @@ export const uploadVerifiedProviderLogo = async (
   if (!response.ok) {
     const message = data && typeof data === 'object' && 'error' in data && typeof data.error === 'string'
       ? data.error
-      : 'The provider logo could not be uploaded. Please try again.';
+      : `The ${label} could not be uploaded. Please try again.`;
     throw new Error(message);
   }
   if (!data || typeof data !== 'object' || !('imagePath' in data) || typeof data.imagePath !== 'string') {
-    throw new Error('The provider logo upload returned an invalid response.');
+    throw new Error(`The ${label} upload returned an invalid response.`);
   }
   return data.imagePath;
 };
+
+export const uploadVerifiedProviderLogo = (
+  challenge: Pick<WhatsappVerificationChallenge, 'actionId' | 'actionToken'>,
+  file: File,
+): Promise<string> => uploadVerifiedImage('/bot/verify/provider/logo', challenge, file, 'provider logo');
+
+export const uploadVerifiedReviewPhoto = (
+  challenge: Pick<WhatsappVerificationChallenge, 'actionId' | 'actionToken'>,
+  file: File,
+  index: number,
+): Promise<string> => uploadVerifiedImage(
+  '/bot/verify/review/photo',
+  challenge,
+  file,
+  'review photo',
+  { 'X-Review-Photo-Index': String(index) },
+);

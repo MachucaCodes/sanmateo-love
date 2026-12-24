@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase';
-import { v4 as uuidv4 } from 'uuid';
+import type { WhatsappVerificationChallenge } from '@/features/verification/types';
+import { uploadVerifiedReviewPhoto } from '@/features/verification/verificationApi';
 import {
   GetProviderReviewsOptions,
   ProviderReview,
@@ -8,8 +9,6 @@ import {
   ReviewRating,
 } from '../types';
 import {
-  normalizeProviderId,
-  REVIEW_IMAGE_ALLOWED_MIME_TYPES,
   REVIEW_PAGE_MAX_SIZE,
   validateReviewImageFiles,
 } from '../validation';
@@ -93,48 +92,18 @@ const mapSummary = (row: ReviewSummaryRow): ProviderReviewSummary => {
 const databaseError = (operation: string, error: { message?: string } | null): Error =>
   new Error(error?.message || `Unable to ${operation}. Please try again.`);
 
-const REVIEW_IMAGE_EXTENSIONS: Record<(typeof REVIEW_IMAGE_ALLOWED_MIME_TYPES)[number], string> = {
-  'image/jpeg': 'jpg',
-  'image/png': 'png',
-  'image/webp': 'webp',
-};
-
 /**
- * Uploads already-validated image blobs and returns ordered Storage object
- * paths for the verified review completion endpoint. The database stores these
- * paths, never bytes.
+ * Sends validated photos through the server, which accepts them only for a
+ * review already approved in WhatsApp, and returns ordered Storage paths.
  */
 export const uploadReviewImages = async (
-  providerId: string,
+  challenge: Pick<WhatsappVerificationChallenge, 'actionId' | 'actionToken'>,
   files: File[],
 ): Promise<string[]> => {
-  const normalizedProviderId = normalizeProviderId(providerId);
   const validatedFiles = validateReviewImageFiles(files);
-  if (validatedFiles.length === 0) return [];
-  if (!isReviewStorageConfigured) {
-    throw new Error('Review images cannot be uploaded because storage is not configured.');
-  }
-
-  // Validate the complete selection before starting any network upload.
-  const uploads = validatedFiles.map((file) => {
-    const extension = REVIEW_IMAGE_EXTENSIONS[file.type as keyof typeof REVIEW_IMAGE_EXTENSIONS];
-    const storagePath = `${normalizedProviderId}/${uuidv4()}.${extension}`;
-    return { file, storagePath };
-  });
-
-  await Promise.all(uploads.map(async ({ file, storagePath }) => {
-    const { error } = await supabase.storage
-      .from(REVIEW_IMAGES_BUCKET)
-      .upload(storagePath, file, {
-        cacheControl: '3600',
-        contentType: file.type,
-        upsert: false,
-      });
-
-    if (error) throw databaseError('upload a review image', error);
-  }));
-
-  return uploads.map(({ storagePath }) => storagePath);
+  return Promise.all(validatedFiles.map((file, index) => (
+    uploadVerifiedReviewPhoto(challenge, file, index)
+  )));
 };
 
 export const getProviderReviews = async (

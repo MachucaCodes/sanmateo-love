@@ -1,7 +1,4 @@
-import {
-  REVIEW_IMAGES_BUCKET,
-  uploadReviewImages,
-} from '@/features/reviews/api/reviewsApi';
+import { uploadReviewImages } from '@/features/reviews/api/reviewsApi';
 import {
   normalizeReviewImagePaths,
   REVIEW_IMAGE_MAX_BYTES,
@@ -11,40 +8,34 @@ import {
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const mockUpload = jest.fn();
-const mockStorageFrom = jest.fn(() => ({
-  upload: mockUpload,
-}));
-
-jest.mock('@/lib/supabase', () => ({
-  supabase: {
-    storage: {
-      from: (...args: unknown[]) => mockStorageFrom(...args),
-    },
-  },
-}));
-
-jest.mock('uuid', () => ({
-  v4: jest.fn(() => '9aef6b9e-7d7f-4f63-975d-1c1266e5d7c3'),
-}));
+jest.mock('@/lib/supabase', () => ({ supabase: { storage: { from: jest.fn() } } }));
 
 const providerId = '7bf39fa3-2c3e-4248-8ef4-6377274e44d1';
 const storagePath = `${providerId}/9aef6b9e-7d7f-4f63-975d-1c1266e5d7c3.jpg`;
 
 describe('review image backend contract', () => {
+  const challenge = { actionId: '4380eb01-addb-4de4-a6a4-4164c6d6b5c3', actionToken: 'a'.repeat(43) };
+  const fetchMock = jest.fn();
+  const originalFetch = global.fetch;
+
   beforeEach(() => {
-    jest.clearAllMocks();
-    mockUpload.mockResolvedValue({ data: { path: storagePath }, error: null });
+    fetchMock.mockReset();
+    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ imagePath: storagePath }) });
+    global.fetch = fetchMock as unknown as typeof fetch;
+  });
+
+  afterAll(() => {
+    global.fetch = originalFetch;
   });
 
   test('validates the complete selection before uploading any file', async () => {
     const validFile = new File(['image'], 'photo.jpg', { type: 'image/jpeg' });
     const tooManyFiles = Array.from({ length: 5 }, () => validFile);
 
-    await expect(uploadReviewImages(providerId, tooManyFiles)).rejects.toBeInstanceOf(
+    await expect(uploadReviewImages(challenge, tooManyFiles)).rejects.toBeInstanceOf(
       ReviewValidationError,
     );
-    expect(mockUpload).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
 
     expect(() => validateReviewImageFiles([
       new File(['image'], 'photo.gif', { type: 'image/gif' }),
@@ -54,16 +45,25 @@ describe('review image backend contract', () => {
     ])).toThrow('5 MiB');
   });
 
-  test('uploads to a random provider-prefixed path without upsert', async () => {
+  test('uploads each photo through the server with the approved action', async () => {
     const file = new File(['image'], 'original-name.jpeg', { type: 'image/jpeg' });
 
-    await expect(uploadReviewImages(providerId, [file])).resolves.toEqual([storagePath]);
-    expect(mockStorageFrom).toHaveBeenCalledWith(REVIEW_IMAGES_BUCKET);
-    expect(mockUpload).toHaveBeenCalledWith(storagePath, file, {
-      cacheControl: '3600',
-      contentType: 'image/jpeg',
-      upsert: false,
+    await expect(uploadReviewImages(challenge, [file, file])).resolves.toEqual([storagePath, storagePath]);
+    expect(fetchMock.mock.calls.map(([url, init]) => [url, init.headers['X-Review-Photo-Index']])).toEqual([
+      ['/bot/verify/review/photo', '0'],
+      ['/bot/verify/review/photo', '1'],
+    ]);
+    expect(fetchMock.mock.calls[0][1].headers).toMatchObject({
+      'X-Verification-Action-Id': challenge.actionId,
+      'X-Verification-Action-Token': challenge.actionToken,
     });
+  });
+
+  test('gives browsers no direct upload access to the review bucket', () => {
+    const read = (file: string) => readFileSync(resolve(process.cwd(), file), 'utf8');
+    expect(read('supabase/migrations/20261224220000_server_only_review_photos.sql'))
+      .toMatch(/DROP POLICY IF EXISTS "Public can upload review images" ON storage\.objects/);
+    expect(read('database/reviews_setup.sql')).not.toMatch(/CREATE POLICY "Public can upload/);
   });
 
   test('rejects foreign, duplicate, malformed, or excessive metadata paths', () => {
