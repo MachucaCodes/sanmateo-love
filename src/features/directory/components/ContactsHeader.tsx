@@ -105,6 +105,17 @@ export function ContactsHeader({
             <p className="mt-2 text-xs text-[var(--directory-muted)]">
               Search in English or Spanish — small typos are okay.
             </p>
+            <p className="mt-1 text-xs text-[var(--directory-muted)]">
+              This site is open source.{' '}
+              <a
+                href="https://github.com/MachucaCodes/sanmateo-love"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-[var(--directory-green)] underline underline-offset-2"
+              >
+                See the code on GitHub
+              </a>
+            </p>
           </div>
 
           <aside className="machu-promo-card" aria-labelledby="machu-promo-heading">
