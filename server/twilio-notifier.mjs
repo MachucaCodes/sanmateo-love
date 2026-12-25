@@ -6,6 +6,9 @@
 export const DIGEST_TEMPLATE_NAME = 'machu_daily_digest';
 export const DIGEST_TEMPLATE_BODY = 'Your Machu daily digest is ready: {{1}} directory changes, {{2}} wiki updates, and {{3}} items waiting for your review. Reply "digest" to see the details.';
 
+export const SUGGESTION_TEMPLATE_NAME = 'machu_site_suggestion';
+export const SUGGESTION_TEMPLATE_BODY = 'New San Mateo Love site suggestion from {{1}}: "{{2}}" Reply "suggestions" to see recent suggestions in full.';
+
 const withWhatsappPrefix = (value) => {
   const text = String(value ?? '').trim();
   return text.toLowerCase().startsWith('whatsapp:') ? text : `whatsapp:${text}`;
@@ -60,20 +63,36 @@ export class TwilioNotifier {
     return { sid: message.sid, status: message.status };
   }
 
-  // Creates the daily digest template and submits it for WhatsApp approval.
-  async createDigestTemplate() {
+  createDigestTemplate() {
+    return this.createTemplate({
+      name: DIGEST_TEMPLATE_NAME,
+      body: DIGEST_TEMPLATE_BODY,
+      variables: { 1: '3', 2: '1', 3: '2' },
+    });
+  }
+
+  createSuggestionTemplate() {
+    return this.createTemplate({
+      name: SUGGESTION_TEMPLATE_NAME,
+      body: SUGGESTION_TEMPLATE_BODY,
+      variables: { 1: '+15555555555', 2: 'Please add a map to the beach page.' },
+    });
+  }
+
+  // Creates a message template and submits it for WhatsApp approval.
+  async createTemplate({ name, body, variables }) {
     const content = await this.request('https://content.twilio.com/v1/Content', {
       method: 'POST',
       json: {
-        friendly_name: DIGEST_TEMPLATE_NAME,
+        friendly_name: name,
         language: 'en',
-        variables: { 1: '3', 2: '1', 3: '2' },
-        types: { 'twilio/text': { body: DIGEST_TEMPLATE_BODY } },
+        variables,
+        types: { 'twilio/text': { body } },
       },
     });
     const approval = await this.request(
       `https://content.twilio.com/v1/Content/${content.sid}/ApprovalRequests/whatsapp`,
-      { method: 'POST', json: { name: DIGEST_TEMPLATE_NAME, category: 'UTILITY' } },
+      { method: 'POST', json: { name, category: 'UTILITY' } },
     );
     return { sid: content.sid, approval };
   }

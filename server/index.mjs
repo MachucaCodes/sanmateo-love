@@ -15,6 +15,7 @@ import { OpenAIProvider } from './openai-provider.mjs';
 import { GroupDigest, backfillWindow } from './group-digest.mjs';
 import { GroupDigestStore } from './group-digest-store.mjs';
 import { TwilioNotifier } from './twilio-notifier.mjs';
+import { SiteSuggestions, SiteSuggestionStore } from './site-suggestions.mjs';
 import {
   CommunityVerificationService,
   verificationJsonError,
@@ -56,6 +57,7 @@ const communityVerification = new CommunityVerificationService({
   supabase: adminSupabase,
   signingSecret,
   whatsappFrom: process.env.TWILIO_WHATSAPP_FROM,
+  onSiteSuggestion: () => siteSuggestions.deliverPending(),
 });
 
 const fetchTwilioMediaBytes = async (url, { maxBytes, timeoutMs, tooLarge }) => {
@@ -101,9 +103,17 @@ const digestAdminPhones = String(process.env.ADMIN_WHATSAPP || '')
   .filter(Boolean);
 const digestSecret = process.env.DIGEST_SECRET || '';
 const twilioNotifier = new TwilioNotifier();
+const groupDigestStore = new GroupDigestStore();
+const siteSuggestions = new SiteSuggestions({
+  store: new SiteSuggestionStore({ client: adminSupabase }),
+  activity: groupDigestStore,
+  notifier: twilioNotifier,
+  adminPhone: digestAdminPhones[0],
+  templateSid: process.env.SUGGESTION_TEMPLATE_SID || '',
+});
 const groupDigest = digestAdminPhones.length > 0
   ? new GroupDigest({
-      store: new GroupDigestStore(),
+      store: groupDigestStore,
       directory: store,
       wikiStore,
       ai: new OpenAIProvider({
@@ -321,6 +331,18 @@ app.post('/bot', express.urlencoded({ extended: false, limit: '256kb' }), async 
       }
     }
 
+    const suggestionReply = await siteSuggestions.handleAdminMessage({
+      senderPhone: request.body?.WaId || request.body?.From,
+      body: request.body?.Body,
+    }).catch((error) => {
+      console.error('Suggestion administrator message failed:', error);
+      return null;
+    });
+    if (suggestionReply) {
+      response.type('text/xml').send(messagesToTwiml(suggestionReply));
+      return;
+    }
+
     const approval = await communityVerification.approveInbound({
       body: request.body?.Body,
       senderPhone: request.body?.WaId || request.body?.From,
@@ -335,6 +357,7 @@ app.post('/bot', express.urlencoded({ extended: false, limit: '256kb' }), async 
         wiki_create: 'wiki page',
         wiki_update: 'wiki update',
         wiki_delete: 'wiki page deletion',
+        site_suggestion: 'suggestion',
       };
       let body;
       if (approval.approved) {
@@ -477,6 +500,8 @@ app.get('/internal/group-digest/status', digestRoute(async () => {
 
 app.post('/internal/group-digest/template', digestRoute(async () => twilioNotifier.createDigestTemplate()));
 
+app.post('/internal/suggestions/template', digestRoute(async () => twilioNotifier.createSuggestionTemplate()));
+
 app.get('/internal/group-digest/template/:sid', digestRoute(async (request) => (
   twilioNotifier.getTemplateApproval(request.params.sid)
 )));
@@ -488,6 +513,11 @@ if (groupDigest?.enabled) {
   setTimeout(runDigestIfDue, 60_000).unref();
   setInterval(runDigestIfDue, 10 * 60_000).unref();
 }
+
+// Retries suggestions that couldn't be sent when they were submitted.
+setInterval(() => {
+  siteSuggestions.deliverPending().catch((error) => console.error('Suggestion delivery failed:', error));
+}, 10 * 60_000).unref();
 
 const serverDirectory = path.dirname(fileURLToPath(import.meta.url));
 const distDirectory = path.resolve(serverDirectory, '../dist');

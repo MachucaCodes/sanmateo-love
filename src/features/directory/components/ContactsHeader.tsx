@@ -115,6 +115,14 @@ export function ContactsHeader({
               >
                 See the code on GitHub
               </a>
+              {' '}or{' '}
+              <Link
+                to="/suggest"
+                className="font-semibold text-[var(--directory-green)] underline underline-offset-2"
+              >
+                suggest a change
+              </Link>
+              .
             </p>
           </div>
 

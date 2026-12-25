@@ -169,6 +169,28 @@ Every decision, including skipped items and their evidence, is kept in
 `group_digest_items`. Runs are claimed atomically, once per local day, in
 `group_digest_runs`, with up to three retries after a failure.
 
+## Site suggestions
+
+Anyone can suggest a change to the website at `/suggest`. The form uses the
+same WhatsApp approval and trusted-device session as every other submission, so
+each suggestion is stored in `site_suggestions` with the verified number that
+sent it. Machu forwards the text and that number to the first `ADMIN_WHATSAPP`
+number. That number is read only from the server environment; never commit it.
+
+- Within 24 hours of the administrator's last message to Machu, the full text
+  is sent directly.
+- Outside that window WhatsApp allows only approved templates, so Machu sends
+  `SUGGESTION_TEMPLATE_SID` with the sender's number and the text, shortened to
+  800 characters. Without a template, suggestions wait.
+- Anything not yet sent in full follows after the administrator's next message
+  to Machu. Failed sends are retried every ten minutes.
+- `suggestions`: sends any waiting suggestions, or repeats the last five.
+
+Create the template once with `POST /internal/suggestions/template` and check
+it with `GET /internal/group-digest/template/:sid` (both need the
+`x-digest-secret` header). Set `SUGGESTION_TEMPLATE_SID` only after WhatsApp
+approves it; messages sent with an unapproved template are lost.
+
 ## Routing and language-model boundary
 
 Deterministic routing always handles vCards, directory search patterns,
@@ -213,7 +235,9 @@ Group digest configuration (the digest is off unless `ADMIN_WHATSAPP` is set):
 - `DIGEST_HOUR` (default `6`) and `DIGEST_TIMEZONE` (default `America/Costa_Rica`)
 - `DIGEST_TEMPLATE_SID`: approved WhatsApp template for summaries sent outside
   the 24-hour window
-- `DIGEST_SECRET`: 32+ characters; enables the `/internal/group-digest/*` endpoints
+- `SUGGESTION_TEMPLATE_SID`: approved WhatsApp template for site suggestions sent
+  outside the 24-hour window
+- `DIGEST_SECRET`: 32+ characters; enables the `/internal/*` endpoints
 
 The `listener` worker uses `DATABASE_URL` (the `machu_listener` role) and
 `SENDER_HASH_SECRET`.
@@ -298,6 +322,7 @@ or dashboard access:
 - `provider_reviews` for the current review and its private reviewer number;
 - `community_verification_actions` for the complete per-action source trail,
   including `whatsapp_inbound` versus `trusted_session`.
+- `site_suggestions` for website suggestions and the number that sent each one;
 - `wiki_change_events` for wiki creates, updates, deletions, and undo events,
   including private actor identity and before/after snapshots.
 - `group_digest_items` for every group-digest decision, its evidence, and the
